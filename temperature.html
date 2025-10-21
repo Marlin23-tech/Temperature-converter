@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Temperature Converter</title>
+  <style>
+    :root{
+      --bg:#1f1140;
+      --card:#2b0f57;
+      --accent:#6f4ef6;
+      --muted:#cfcfe0;
+      --glass: rgba(255,255,255,0.06);
+    }
+    *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(180deg,#120826 0%, #1f1140 60%);
+      color:var(--muted);
+      padding:24px;
+    }
+    .card{
+      width:100%;
+      max-width:920px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius:18px;
+      padding:28px;
+      box-shadow: 0 8px 30px rgba(12,10,25,0.6);
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:20px;
+      align-items:center;
+    }
+    h1{
+      margin:0 0 8px 0;
+      font-size:28px;
+      color:#fff;
+      letter-spacing:0.2px;
+    }
+    p.lead{margin:0 0 18px 0;color:#d7cff8}
+    .controls{
+      padding:10px;
+      background:var(--glass);
+      border-radius:12px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    label{font-size:13px;color:#ded6ff}
+    input[type="number"], select {
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.06);
+      background:transparent;
+      color:var(--muted);
+      font-size:15px;
+      outline:none;
+    }
+    .btns{display:flex;gap:8px}
+    button{
+      padding:10px 14px;
+      border-radius:10px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+    }
+    .btn-convert{background:linear-gradient(90deg,var(--accent), #9b77ff); color:white}
+    .btn-clear{background:transparent;border:1px solid rgba(255,255,255,0.06); color:var(--muted)}
+    .result{
+      padding:22px;
+      border-radius:12px;
+      background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      min-height:180px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:10px;
+    }
+    .tile{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      padding:12px;
+      border-radius:10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    .unit {font-size:13px;color:#d6ccff}
+    .value {font-size:18px;color:#fff;font-weight:700}
+    footer{font-size:12px;color:#bfb6e6;margin-top:10px}
+    @media (max-width:760px){
+      .card{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="title">
+    <section>
+      <h1 id="title">Temperature Converter</h1>
+      <p class="lead">Convert between Celsius, Fahrenheit and Kelvin — type a number, choose the original unit, then click Convert.</p>
+
+      <div class="controls" aria-live="polite">
+        <label for="tempValue">Temperature value</label>
+        <input id="tempValue" type="number" step="any" placeholder="e.g. 25" />
+
+        <label for="tempUnit">Original unit</label>
+        <select id="tempUnit" aria-label="Select original unit">
+          <option value="celsius">Celsius (°C)</option>
+          <option value="fahrenheit">Fahrenheit (°F)</option>
+          <option value="kelvin">Kelvin (K)</option>
+        </select>
+
+        <div class="btns">
+          <button id="convertBtn" class="btn-convert" title="Convert">Convert</button>
+          <button id="clearBtn" class="btn-clear" title="Clear">Clear</button>
+        </div>
+
+        <footer>Tip: Press Enter inside the number box to convert.</footer>
+      </div>
+    </section>
+
+    <aside class="result" aria-live="polite" aria-label="Conversion results">
+      <div class="tile">
+        <div class="unit">Input</div>
+        <div id="inputDisplay" class="value">—</div>
+      </div>
+
+      <div class="tile">
+        <div class="unit">Converted (unit 1)</div>
+        <div id="out1" class="value">—</div>
+      </div>
+
+      <div class="tile">
+        <div class="unit">Converted (unit 2)</div>
+        <div id="out2" class="value">—</div>
+      </div>
+
+      <div style="opacity:0.85;font-size:13px;color:#d6ccff">Precision: results shown to two decimals.</div>
+    </aside>
+  </main>
+
+  <script>
+    // Helpers
+    const el = id => document.getElementById(id);
+    const toFixed = (n) => {
+      // handle -0.00 display
+      const v = Number(n);
+      if (Object.is(v, -0)) return "0.00";
+      return v.toFixed(2);
+    };
+
+    // Conversion functions
+    function fromCelsius(c) {
+      const f = (c * 9/5) + 32;
+      const k = c + 273.15;
+      return { fahrenheit: f, kelvin: k };
+    }
+
+    function fromFahrenheit(f) {
+      const c = (f - 32) * 5/9;
+      const k = c + 273.15;
+      return { celsius: c, kelvin: k };
+    }
+
+    function fromKelvin(k) {
+      const c = k - 273.15;
+      const f = (c * 9/5) + 32;
+      return { celsius: c, fahrenheit: f };
+    }
+
+    // UI
+    const input = el('tempValue');
+    const unit = el('tempUnit');
+    const convertBtn = el('convertBtn');
+    const clearBtn = el('clearBtn');
+    const inputDisplay = el('inputDisplay');
+    const out1 = el('out1');
+    const out2 = el('out2');
+
+    function showError(msg) {
+      inputDisplay.textContent = msg;
+      out1.textContent = '—';
+      out2.textContent = '—';
+    }
+
+    function convert() {
+      const raw = input.value;
+      if (raw === '') {
+        showError('Please enter a temperature value');
+        return;
+      }
+
+      const n = Number(raw);
+      if (!isFinite(n)) {
+        showError('Invalid number');
+        return;
+      }
+
+      const u = unit.value;
+      // Prepare display of input with units
+      let inputLabel = '';
+      if (u === 'celsius') inputLabel = `${toFixed(n)} °C`;
+      else if (u === 'fahrenheit') inputLabel = `${toFixed(n)} °F`;
+      else inputLabel = `${toFixed(n)} K`;
+      inputDisplay.textContent = inputLabel;
+
+      // Do conversions and print the other two
+      if (u === 'celsius') {
+        const { fahrenheit, kelvin } = fromCelsius(n);
+        out1.textContent = `${toFixed(fahrenheit)} °F`;
+        out2.textContent = `${toFixed(kelvin)} K`;
+      } else if (u === 'fahrenheit') {
+        const { celsius, kelvin } = fromFahrenheit(n);
+        out1.textContent = `${toFixed(celsius)} °C`;
+        out2.textContent = `${toFixed(kelvin)} K`;
+      } else {
+        const { celsius, fahrenheit } = fromKelvin(n);
+        out1.textContent = `${toFixed(celsius)} °C`;
+        out2.textContent = `${toFixed(fahrenheit)} °F`;
+      }
+    }
+
+    convertBtn.addEventListener('click', convert);
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      unit.value = 'celsius';
+      inputDisplay.textContent = '—';
+      out1.textContent = '—';
+      out2.textContent = '—';
+      input.focus();
+    });
+
+    // Allow Enter to run conversion while in number input
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        convert();
+      }
+    });
+
+    // Accessibility: focus input on load
+    window.addEventListener('load', () => input.focus());
+  </script>
+</body>
+</html>
